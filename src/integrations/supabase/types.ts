@@ -14,6 +14,259 @@ export type Database = {
   }
   public: {
     Tables: {
+      customers: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          notes: string
+          phone: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string
+          full_name: string
+          id?: string
+          notes?: string
+          phone: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          notes?: string
+          phone?: string
+        }
+        Relationships: []
+      }
+      dining_tables: {
+        Row: {
+          area: string
+          created_at: string
+          id: string
+          label: string
+          seats: number
+        }
+        Insert: {
+          area?: string
+          created_at?: string
+          id?: string
+          label: string
+          seats?: number
+        }
+        Update: {
+          area?: string
+          created_at?: string
+          id?: string
+          label?: string
+          seats?: number
+        }
+        Relationships: []
+      }
+      food_order_items: {
+        Row: {
+          id: string
+          item_name: string
+          menu_item_id: string | null
+          order_id: string
+          quantity: number
+          unit_price: number
+        }
+        Insert: {
+          id?: string
+          item_name: string
+          menu_item_id?: string | null
+          order_id: string
+          quantity: number
+          unit_price: number
+        }
+        Update: {
+          id?: string
+          item_name?: string
+          menu_item_id?: string | null
+          order_id?: string
+          quantity?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_order_items_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "food_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_orders: {
+        Row: {
+          address: string
+          created_at: string
+          customer_id: string | null
+          customer_name: string
+          id: string
+          notes: string
+          order_number: number
+          order_type: string
+          payment_method: string
+          payment_status: string
+          phone: string
+          status: string
+          table_label: string
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          address?: string
+          created_at?: string
+          customer_id?: string | null
+          customer_name: string
+          id?: string
+          notes?: string
+          order_number?: number
+          order_type: string
+          payment_method?: string
+          payment_status?: string
+          phone: string
+          status?: string
+          table_label?: string
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          customer_id?: string | null
+          customer_name?: string
+          id?: string
+          notes?: string
+          order_number?: number
+          order_type?: string
+          payment_method?: string
+          payment_status?: string
+          phone?: string
+          status?: string
+          table_label?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_items: {
+        Row: {
+          cost_per_unit: number
+          created_at: string
+          id: string
+          name: string
+          quantity: number
+          reorder_level: number
+          supplier: string
+          unit: string
+        }
+        Insert: {
+          cost_per_unit?: number
+          created_at?: string
+          id?: string
+          name: string
+          quantity?: number
+          reorder_level?: number
+          supplier?: string
+          unit?: string
+        }
+        Update: {
+          cost_per_unit?: number
+          created_at?: string
+          id?: string
+          name?: string
+          quantity?: number
+          reorder_level?: number
+          supplier?: string
+          unit?: string
+        }
+        Relationships: []
+      }
+      menu_categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      menu_items: {
+        Row: {
+          available: boolean
+          category_id: string | null
+          created_at: string
+          description: string
+          id: string
+          is_veg: boolean
+          name: string
+          prep_minutes: number
+          price: number
+        }
+        Insert: {
+          available?: boolean
+          category_id?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          is_veg?: boolean
+          name: string
+          prep_minutes?: number
+          price: number
+        }
+        Update: {
+          available?: boolean
+          category_id?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          is_veg?: boolean
+          name?: string
+          prep_minutes?: number
+          price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "menu_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           id: string
@@ -155,6 +408,99 @@ export type Database = {
         }
         Relationships: []
       }
+      reservations: {
+        Row: {
+          created_at: string
+          customer_id: string | null
+          email: string
+          full_name: string
+          id: string
+          notes: string
+          party_size: number
+          phone: string
+          reserved_at: string
+          status: string
+          table_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_id?: string | null
+          email?: string
+          full_name: string
+          id?: string
+          notes?: string
+          party_size: number
+          phone: string
+          reserved_at: string
+          status?: string
+          table_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          notes?: string
+          party_size?: number
+          phone?: string
+          reserved_at?: string
+          status?: string
+          table_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "dining_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff: {
+        Row: {
+          active: boolean
+          created_at: string
+          email: string
+          full_name: string
+          hired_on: string
+          id: string
+          monthly_salary: number
+          phone: string
+          role: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          email?: string
+          full_name: string
+          hired_on?: string
+          id?: string
+          monthly_salary?: number
+          phone?: string
+          role?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          email?: string
+          full_name?: string
+          hired_on?: string
+          id?: string
+          monthly_salary?: number
+          phone?: string
+          role?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -178,6 +524,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_reservation: { Args: { _data: Json }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -185,7 +532,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      place_food_order: {
+        Args: { _customer: Json; _items: Json }
+        Returns: Json
+      }
       place_order: { Args: { _customer: Json; _items: Json }; Returns: Json }
+      track_order: {
+        Args: { _order_number: number; _phone: string }
+        Returns: Json
+      }
+      upsert_customer: {
+        Args: { _email: string; _name: string; _phone: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "user"
