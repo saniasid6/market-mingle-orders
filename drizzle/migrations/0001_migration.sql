@@ -1,0 +1,1 @@
+update public.products set name = 'Soy Wax Candle — Sandalwood & Vanilla', slug = 'sandalwood-vanilla-candle' where slug = 'cedar-fig-candle';
