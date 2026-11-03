@@ -46,7 +46,6 @@ function AdminLayout() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
         <nav className="flex gap-2">
           <Button asChild variant="ghost" size="sm"><Link to="/admin" activeOptions={{ exact: true }} activeProps={{ className: "bg-accent" }}>Orders</Link></Button>
-          <Button asChild variant="ghost" size="sm"><Link to="/admin/products" activeProps={{ className: "bg-accent" }}>Products</Link></Button>
         </nav>
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
           <span className="hidden sm:inline">{user.email}</span>
