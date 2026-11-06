@@ -10,6 +10,8 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
-- Orders are created only through the `place_order` database function: it re-validates fields, uses database prices, and reduces stock atomically, so the browser can never set prices or totals.
-- Admin access = row in `user_roles` with role `admin`; the first account ever created becomes admin via trigger. RLS enforces this on products/orders, the `/admin` UI check is only cosmetic.
-- Cart lives in browser localStorage (shoppers have no accounts).
+- Restaurant orders are created only through `place_food_order`, which validates inputs and uses database menu prices; never let browsers set stored prices or totals. Ingredient inventory is managed independently, not automatically consumed by orders.
+- Admin access = row in `user_roles` with role `admin`; the first account ever created becomes admin via trigger. RLS enforces this on restaurant operational tables, the `/admin` UI check is only cosmetic.
+- Guest cart lives in browser localStorage; customer accounts are optional and never grant administrator privileges.
+- Public menu reads use a publishable server function for SSR; admin CRUD uses the authenticated browser client with role-enforced RLS.
+- Shared semantic theme tokens style both customer pages and the protected admin shell; management sections use typed configuration to share validated forms.

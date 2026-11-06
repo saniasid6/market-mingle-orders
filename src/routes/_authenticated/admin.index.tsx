@@ -1,60 +1,151 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, Receipt, Clock3, CalendarDays, Wallet, Crown } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-
+import { ordersOptions } from "@/components/AdminOrders";
+import { money, pageHead } from "@/lib/restaurant";
 export const Route = createFileRoute("/_authenticated/admin/")({
-  component: OrdersPage,
+  head: () =>
+    pageHead("Dashboard", "RestaurantOS daily sales, orders, reservations and service overview."),
+  component: Dashboard,
 });
-
-const STATUSES = ["new", "preparing", "ready", "completed", "cancelled"] as const;
-const rs = (n: number) => `Rs ${Number(n).toLocaleString("en-PK")}`;
-
-function OrdersPage() {
-  const qc = useQueryClient();
-  const { data: orders, isLoading, error } = useQuery({
-    queryKey: ["admin", "food_orders"],
+function Dashboard() {
+  const { data: orders = [], isLoading, error } = useQuery(ordersOptions);
+  const { data: reservations = [] } = useQuery({
+    queryKey: ["admin", "reservations"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("food_orders").select("*, food_order_items(*)").order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("reservations").select("*").order("reserved_at");
       if (error) throw error;
-      return data;
+      return data ?? [];
     },
   });
-  const update = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase.from("food_orders").update({ status }).eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => { toast.success("Order updated"); qc.invalidateQueries({ queryKey: ["admin", "food_orders"] }); },
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const paid = (orders ?? []).filter((o) => o.payment_status === "paid").reduce((n, o) => n + Number(o.total), 0);
-
+  const today = orders.filter(
+    (o) => new Date(o.created_at).toDateString() === new Date().toDateString(),
+  );
+  const pending = orders.filter((o) => ["new", "preparing"].includes(o.status));
+  const future = reservations.filter(
+    (r) =>
+      new Date(r.reserved_at) >= new Date() &&
+      !["cancelled", "completed", "no_show"].includes(r.status),
+  );
   return (
-    <div className="py-6">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-md border bg-card p-4"><p className="text-xs uppercase text-muted-foreground">Orders</p><p className="text-xl font-semibold">{orders?.length ?? 0}</p></div>
-        <div className="rounded-md border bg-card p-4"><p className="text-xs uppercase text-muted-foreground">Paid revenue</p><p className="text-xl font-semibold">{rs(paid)}</p></div>
+    <>
+      <div className="mb-9 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="eyebrow">The royal service</p>
+          <h1 className="mt-2 text-4xl sm:text-5xl">Welcome back.</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {new Date().toLocaleDateString(undefined, {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            })}
+          </p>
+        </div>
+        <Button asChild>
+          <Link to="/admin/$section" params={{ section: "kitchen" }}>
+            <Crown />
+            Open kitchen <ArrowUpRight />
+          </Link>
+        </Button>
       </div>
-      <h1 className="mt-8 text-3xl font-semibold">Orders</h1>
-      {isLoading && <p className="mt-4 text-muted-foreground">Loading…</p>}
-      {error && <p className="mt-4 text-destructive">{(error as Error).message}</p>}
-      <ul className="mt-4 divide-y border-y">
-        {(orders ?? []).map((o) => (
-          <li key={o.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-            <div className="min-w-48 flex-1">
-              <p className="font-medium">#{o.order_number} · {o.customer_name} <span className="text-muted-foreground">({o.order_type.replace("_", " ")})</span></p>
-              <p className="text-muted-foreground">{o.food_order_items.map((i) => `${i.item_name} ×${i.quantity}`).join(", ")}</p>
+      {error && <p className="mb-6 text-destructive">Unable to load orders.</p>}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          {
+            label: "Today’s paid revenue",
+            value: money(
+              today.filter((o) => o.payment_status === "paid").reduce((n, o) => n + o.total, 0),
+            ),
+            icon: Wallet,
+          },
+          { label: "Today’s orders", value: today.length, icon: Receipt },
+          { label: "Pending orders", value: pending.length, icon: Clock3 },
+          { label: "Upcoming reservations", value: future.length, icon: CalendarDays },
+        ].map(({ label, value, icon: Icon }) => (
+          <div key={label} className="rounded-md border bg-card p-6">
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted-foreground">{label}</p>
+              <Icon className="size-4 text-primary" />
             </div>
-            <span>{rs(Number(o.total))} · {o.payment_status}</span>
-            <Select value={o.status} onValueChange={(v) => update.mutate({ id: o.id, status: v })}>
-              <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-              <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}</SelectContent>
-            </Select>
-          </li>
+            <p className="mt-5 font-display text-3xl text-primary">{isLoading ? "—" : value}</p>
+          </div>
         ))}
-      </ul>
-    </div>
+      </div>
+      <div className="mt-10 grid gap-10 xl:grid-cols-[1.5fr_1fr]">
+        <section>
+          <div className="mb-5 flex items-center justify-between">
+            <h2 className="text-3xl">Recent orders</h2>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/admin/$section" params={{ section: "orders" }}>
+                View all <ArrowUpRight />
+              </Link>
+            </Button>
+          </div>
+          <div className="overflow-x-auto rounded-md border bg-card">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Order / guest</th>
+                  <th>Status</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.slice(0, 7).map((o) => (
+                  <tr key={o.id}>
+                    <td>
+                      <p className="font-medium">
+                        #{o.order_number} · {o.customer_name}
+                      </p>
+                      <p className="mt-1 text-xs capitalize text-muted-foreground">
+                        {o.order_type.replace("_", " ")}
+                      </p>
+                    </td>
+                    <td>
+                      <span className="rounded-sm border border-primary/25 bg-secondary/70 px-2 py-1 text-xs capitalize text-primary">
+                        {o.status}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap">{money(o.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!orders.length && !isLoading && (
+              <p className="py-10 text-center text-sm text-muted-foreground">No orders yet.</p>
+            )}
+          </div>
+        </section>
+        <section>
+          <div className="mb-5 flex items-center justify-between">
+            <h2 className="text-3xl">Expected guests</h2>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/admin/$section" params={{ section: "reservations" }}>
+                <ArrowUpRight />
+              </Link>
+            </Button>
+          </div>
+          <div className="divide-y border-y">
+            {future.slice(0, 5).map((r) => (
+              <div key={r.id} className="py-5">
+                <div className="flex justify-between gap-3">
+                  <p className="font-medium">{r.full_name}</p>
+                  <span className="text-xs text-primary">{r.party_size} guests</span>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {new Date(r.reserved_at).toLocaleString()} · {r.status}
+                </p>
+              </div>
+            ))}
+            {!future.length && (
+              <p className="py-10 text-sm text-muted-foreground">No upcoming reservations.</p>
+            )}
+          </div>
+        </section>
+      </div>
+    </>
   );
 }

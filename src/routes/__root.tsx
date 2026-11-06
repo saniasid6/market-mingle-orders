@@ -84,7 +84,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "RestaurantOS — Dining & Management" },
-      { name: "description", content: "Fresh food, thoughtful hospitality and effortless restaurant management." },
+      {
+        name: "description",
+        content: "Fresh food, thoughtful hospitality and effortless restaurant management.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
