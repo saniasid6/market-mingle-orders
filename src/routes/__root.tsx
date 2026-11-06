@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -82,8 +83,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Soulmate — Home & Kitchen Goods" },
-      { name: "description", content: "Thoughtfully made home and kitchen goods." },
+      { title: "RestaurantOS — Dining & Management" },
+      { name: "description", content: "Fresh food, thoughtful hospitality and effortless restaurant management." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -120,6 +121,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const location = useLocation();
+  const isManagement = location.pathname.startsWith("/admin");
   const router = useRouter();
 
   useEffect(() => {
@@ -135,11 +138,11 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <CartProvider>
         <div className="flex min-h-screen flex-col">
-          <SiteHeader />
+          {!isManagement && <SiteHeader />}
           <main className="flex-1">
             <Outlet />
           </main>
-          <SiteFooter />
+          {!isManagement && <SiteFooter />}
         </div>
         <Toaster position="top-center" />
       </CartProvider>

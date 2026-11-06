@@ -20,11 +20,11 @@ type CartContextValue = {
   clear: () => void;
 };
 
-const STORAGE_KEY = "soulmate-cart-v1";
+const STORAGE_KEY = "restaurantos-cart-v1";
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function clampQuantity(quantity: number, stock: number) {
-  const max = Math.min(99, Math.max(0, stock));
+  const max = Math.min(50, Math.max(0, stock));
   return Math.max(1, Math.min(Math.floor(quantity) || 1, max || 1));
 }
 

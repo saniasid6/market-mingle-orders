@@ -1,70 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import hero from "@/assets/hero-food.jpg";
-
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "RestaurantOS — Menu" },
-      { name: "description", content: "Browse our full menu of Pakistani starters, grills, mains and desserts." },
-      { property: "og:title", content: "RestaurantOS — Menu" },
-      { property: "og:description", content: "Browse our full menu." },
-    ],
-  }),
-  component: Index,
-});
-
-const rs = (n: number) => `Rs ${Number(n).toLocaleString("en-PK")}`;
-
-function Index() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["menu"],
-    queryFn: async () => {
-      const [cats, items] = await Promise.all([
-        supabase.from("menu_categories").select("*").order("sort_order"),
-        supabase.from("menu_items").select("*").eq("available", true).order("name"),
-      ]);
-      if (cats.error) throw cats.error;
-      if (items.error) throw items.error;
-      return { cats: cats.data, items: items.data };
-    },
-  });
-
-  return (
-    <>
-      <section className="relative">
-        <img src={hero} alt="Karahi, kebabs, naan and biryani on a dark table" width={1600} height={1008} className="h-[50vh] min-h-[320px] w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 mx-auto max-w-6xl px-4 pb-8 text-primary-foreground">
-          <h1 className="text-4xl font-semibold sm:text-6xl">Our menu</h1>
-          <p className="mt-2 max-w-md text-primary-foreground/90">Fresh from the tandoor and the karahi, every day.</p>
-        </div>
-      </section>
-      <section className="mx-auto max-w-4xl px-4 pt-10">
-        {isLoading && <p className="text-muted-foreground">Loading menu…</p>}
-        {error && <p className="text-destructive">We couldn't load the menu. Please refresh.</p>}
-        {data?.cats.map((c) => {
-          const items = data.items.filter((i) => i.category_id === c.id);
-          if (!items.length) return null;
-          return (
-            <div key={c.id} className="mb-10">
-              <h2 className="border-b pb-2 text-3xl font-semibold">{c.name}</h2>
-              <ul className="mt-4 space-y-4">
-                {items.map((i) => (
-                  <li key={i.id} className="flex justify-between gap-4">
-                    <div>
-                      <p className="font-medium">{i.name}{i.is_veg && <span className="ml-2 text-xs text-success">Veg</span>}</p>
-                      <p className="text-sm text-muted-foreground">{i.description}</p>
-                    </div>
-                    <span className="shrink-0 font-medium">{rs(Number(i.price))}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </section>
-    </>
-  );
-}
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { ArrowRight, ArrowUpRight, Leaf, ChefHat, Heart, UtensilsCrossed } from 'lucide-react';
+import hero from '@/assets/restaurant-interior.jpg';
+import { Button } from '@/components/ui/button';
+import { MenuGrid } from '@/components/MenuGrid';
+import { pageHead } from '@/lib/restaurant';
+import { menuOptions } from '@/lib/menu.functions';
+export const Route=createFileRoute('/')({head:()=>pageHead('RestaurantOS','Thoughtfully prepared food, welcoming spaces and moments worth sharing. Order your favourites or reserve your table.'),loader:({context})=>context.queryClient.ensureQueryData(menuOptions),component:Home});
+function Home(){return <><section className="relative min-h-[520px] overflow-hidden"><img src={hero} alt="Sunlit RestaurantOS dining room with sage chairs, arched windows and beautifully set tables" width={1600} height={912} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover"/><div className="hero-wash absolute inset-0"/><div className="page-wrap relative py-16 sm:py-20"><p className="eyebrow mb-6 flex items-center gap-2"><span className="h-px w-8 bg-primary"/> A seat at our table</p><h1 className="hero-title max-w-xl">RestaurantOS<br/><span className="italic text-primary">Taste. Gather.</span><br/>Make memories.</h1><p className="mt-6 max-w-sm text-[15px] leading-7 text-muted-foreground">Thoughtfully made dishes, a warm welcome, and the simple joy of sharing a really good meal.</p><div className="mt-8 flex flex-wrap gap-3"><Button asChild size="lg" className="h-12 px-6"><Link to="/menu">Explore the menu <ArrowRight/></Link></Button><Button asChild variant="outline" size="lg" className="h-12 bg-background/75 px-6"><Link to="/reservations">Reserve a table <ArrowUpRight/></Link></Button></div><p className="mt-7 flex items-center gap-2 text-xs text-muted-foreground"><UtensilsCrossed className="size-3.5 text-primary"/> Dine in · Take away · Delivered to you</p></div></section><section className="border-y bg-secondary/45"><div className="page-wrap grid grid-cols-1 gap-5 py-6 text-sm sm:grid-cols-3">{[[ChefHat,'Fresh from our kitchen','Prepared with passion, every time.'],[Leaf,'Thoughtful ingredients','Good food starts with good ingredients.'],[Heart,'A little more hospitality','For the everyday and the memorable.']].map(([Icon,title,copy])=>{const C=Icon as typeof ChefHat;return <div key={String(title)} className="flex items-center gap-4"><C className="size-6 shrink-0 text-secondary-foreground"/><div><p className="font-medium">{String(title)}</p><p className="mt-1 text-xs text-muted-foreground">{String(copy)}</p></div></div>})}</div></section><section className="page-wrap py-14"><div className="mb-8 flex items-end justify-between gap-4"><div><p className="eyebrow">The dishes you’ll come back for</p><h2 className="mt-2 text-4xl sm:text-5xl">A few house favourites.</h2></div><Button asChild variant="ghost" className="hidden sm:inline-flex"><Link to="/menu">View full menu <ArrowRight/></Link></Button></div><MenuGrid featured/><Button asChild variant="outline" className="mt-6 w-full sm:hidden"><Link to="/menu">View full menu <ArrowRight/></Link></Button></section><section className="bg-accent/60"><div className="page-wrap flex flex-col items-start justify-between gap-6 py-12 sm:flex-row sm:items-center"><div><p className="eyebrow">Good company deserves a good table</p><h2 className="mt-2 text-4xl">Let’s make an occasion of it.</h2><p className="mt-3 text-sm text-muted-foreground">A quiet dinner for two or a gathering with your favourite people.</p></div><Button asChild size="lg"><Link to="/reservations">Find your table <ArrowUpRight/></Link></Button></div></section></>}
