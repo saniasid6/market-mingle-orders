@@ -34,7 +34,7 @@ function ResetPassword() {
     const fd = new FormData(e.currentTarget);
     const password = String(fd.get("password") ?? "");
     const p = newPasswordSchema.safeParse(password);
-    if (!p.success) return setError(p.error.issues[0].message);
+    if (!p.success) return setError(p.error.issues[0]?.message ?? "Please check your details.");
     if (password !== String(fd.get("confirm") ?? "")) return setError("Passwords do not match.");
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password });

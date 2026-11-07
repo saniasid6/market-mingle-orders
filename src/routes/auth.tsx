@@ -13,7 +13,7 @@ import { emailSchema, friendlyAuthError, newPasswordSchema } from "@/lib/auth-sc
 type Mode = "signin" | "signup" | "forgot";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>) => ({
+  validateSearch: (s: Record<string, unknown>): { mode?: "signup" } => ({
     mode: s.mode === "signup" ? ("signup" as const) : undefined,
   }),
   head: () =>
@@ -44,13 +44,13 @@ function Auth() {
     setNotice(null);
     const fd = new FormData(e.currentTarget);
     const emailRes = emailSchema.safeParse(String(fd.get("email") ?? ""));
-    if (!emailRes.success) return setError(emailRes.error.issues[0].message);
+    if (!emailRes.success) return setError(emailRes.error.issues[0]?.message ?? "Please check your details.");
     const email = emailRes.data;
     const password = String(fd.get("password") ?? "");
 
     if (mode === "signup") {
       const p = newPasswordSchema.safeParse(password);
-      if (!p.success) return setError(p.error.issues[0].message);
+      if (!p.success) return setError(p.error.issues[0]?.message ?? "Please check your details.");
       if (password !== String(fd.get("confirm") ?? ""))
         return setError("Passwords do not match.");
     } else if (mode === "signin" && !password) {
