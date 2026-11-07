@@ -1,11 +1,31 @@
-import { Link } from "@tanstack/react-router";
-import { Crown, ShoppingBag, Menu, X, ArrowUpRight, UserRound } from "lucide-react";
-import { useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Crown, ShoppingBag, Menu, X, ArrowUpRight, UserRound, LogOut } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
+import { supabase } from "@/integrations/supabase/client";
 export function SiteHeader() {
   const { count } = useCart();
   const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_e, session) =>
+      setEmail(session?.user.email ?? null),
+    );
+    return () => data.subscription.unsubscribe();
+  }, []);
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    toast.success("You have been signed out.");
+    navigate({ to: "/", replace: true });
+  }
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <div className="page-wrap flex h-20 items-center justify-between gap-4">
@@ -36,11 +56,25 @@ export function SiteHeader() {
           </Link>
         </nav>
         <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon">
-            <Link to="/auth" aria-label="Your account" title="Your account">
-              <UserRound />
-            </Link>
-          </Button>
+          {email ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={signOut}
+              title={`Signed in as ${email}`}
+              aria-label="Sign out"
+            >
+              <LogOut />
+              <span className="hidden sm:inline">Sign out</span>
+            </Button>
+          ) : (
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/auth" aria-label="Sign in" title="Sign in">
+                <UserRound />
+                <span className="hidden sm:inline">Sign in</span>
+              </Link>
+            </Button>
+          )}
           <Button asChild variant="ghost" size="icon">
             <Link
               to="/cart"
