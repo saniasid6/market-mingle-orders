@@ -24,6 +24,6 @@ export function friendlyAuthError(message: string) {
   if (m.includes("rate limit") || m.includes("too many"))
     return "Too many attempts. Please wait a minute and try again.";
   if (m.includes("weak") || m.includes("pwned"))
-    return "This password is too weak or has appeared in a data breach. Choose another.";
+    return "This password is too common — it appears on lists of leaked passwords, so it isn't allowed for your safety. Try a longer, unique password such as three random words with a number (e.g. Saffron-Lantern-Velvet-47).";
   return message || "Something went wrong. Please try again.";
 }

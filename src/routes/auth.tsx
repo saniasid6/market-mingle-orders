@@ -172,7 +172,8 @@ function Auth() {
             />
             {mode === "signup" && (
               <p className="mt-2 text-xs text-muted-foreground">
-                At least 8 characters, including a letter and a number.
+                At least 8 characters with a letter and a number. Common or previously leaked
+                passwords (like "Password123") are rejected for your safety.
               </p>
             )}
           </div>
