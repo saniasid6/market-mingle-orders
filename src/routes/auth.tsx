@@ -13,9 +13,8 @@ import { emailSchema, friendlyAuthError, newPasswordSchema } from "@/lib/auth-sc
 type Mode = "signin" | "signup" | "forgot";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { mode?: "signup" } => ({
-    mode: s.mode === "signup" ? ("signup" as const) : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): { mode?: "signup" } =>
+    s["mode"] === "signup" ? { mode: "signup" } : {},
   head: () =>
     pageHead(
       "Sign in or create an account",
