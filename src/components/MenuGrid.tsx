@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCart } from "@/lib/cart";
-import { money, foodImage } from "@/lib/restaurant";
+import { money } from "@/lib/restaurant";
+import { dishPhoto } from "@/lib/menu-images";
+import { DishImage } from "@/components/DishImage";
 import { menuOptions } from "@/lib/menu.functions";
 export function MenuGrid({ featured = false }: { featured?: boolean }) {
   const { data } = useSuspenseQuery(menuOptions);
@@ -57,24 +59,11 @@ export function MenuGrid({ featured = false }: { featured?: boolean }) {
       </div>
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((i) => {
-          const image = foodImage(i.name);
+          const image = dishPhoto(i.name);
           return (
             <article key={i.id} className="food-card overflow-hidden rounded-lg border bg-card">
               <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
-                {image ? (
-                  <img
-                    src={image}
-                    alt={i.name}
-                    loading="lazy"
-                    width={1024}
-                    height={1024}
-                    className="h-full w-full object-cover transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-primary">
-                    <Utensils className="size-12" />
-                  </div>
-                )}
+                <DishImage name={i.name} className="transition-transform duration-500" />
                 <span className="absolute left-4 top-4 rounded-md bg-card/95 px-3 py-1.5 text-xs font-medium">
                   {data.categories.find((c) => c.id === i.category_id)?.name}
                 </span>

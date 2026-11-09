@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/lib/cart";
+import { DishImage } from "@/components/DishImage";
 import { money, pageHead } from "@/lib/restaurant";
 import { orderSchema } from "@/lib/order-schema";
 export const Route = createFileRoute("/checkout")({
@@ -195,9 +196,14 @@ function Checkout() {
         <aside>
           <h2 className="border-b pb-4 text-3xl">At your table</h2>
           {cart.items.map((i) => (
-            <div key={i.productId} className="flex justify-between gap-4 py-4 text-sm">
-              <span>
-                {i.name} × {i.quantity}
+            <div key={i.productId} className="flex items-center justify-between gap-4 py-4 text-sm">
+              <span className="flex items-center gap-3">
+                <span className="size-12 shrink-0 overflow-hidden rounded-md">
+                  <DishImage name={i.name} compact />
+                </span>
+                <span>
+                  {i.name} × {i.quantity}
+                </span>
               </span>
               <span className="shrink-0">{money(i.price * i.quantity)}</span>
             </div>

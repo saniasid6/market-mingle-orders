@@ -7,7 +7,12 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/restaurant";
-import { friendlyAuthError, newPasswordSchema } from "@/lib/auth-schema";
+import {
+  friendlyAuthError,
+  isLeakedPassword,
+  LEAKED_PASSWORD_MESSAGE,
+  newPasswordSchema,
+} from "@/lib/auth-schema";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => pageHead("Choose a new password", "Set a new password for your RestaurantOS account."),
@@ -37,6 +42,10 @@ function ResetPassword() {
     if (!p.success) return setError(p.error.issues[0]?.message ?? "Please check your details.");
     if (password !== String(fd.get("confirm") ?? "")) return setError("Passwords do not match.");
     setBusy(true);
+    if (await isLeakedPassword(password)) {
+      setBusy(false);
+      return setError(LEAKED_PASSWORD_MESSAGE);
+    }
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (error) return setError(friendlyAuthError(error.message));

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
+import { DishImage } from "@/components/DishImage";
 import { money, pageHead } from "@/lib/restaurant";
 export const Route = createFileRoute("/cart")({
   head: () => pageHead("Your order", "Review your dishes before placing your restaurant order."),
@@ -29,15 +30,9 @@ function Cart() {
           <ul className="divide-y">
             {cart.items.map((i) => (
               <li key={i.productId} className="flex flex-wrap items-center gap-4 py-5">
-                {i.imageUrl && (
-                  <img
-                    src={i.imageUrl}
-                    alt={i.name}
-                    width={80}
-                    height={80}
-                    className="size-20 rounded-md object-cover"
-                  />
-                )}
+                <div className="size-20 shrink-0 overflow-hidden rounded-md">
+                  <DishImage name={i.name} compact />
+                </div>
                 <div className="min-w-32 flex-1">
                   <h2 className="text-2xl">{i.name}</h2>
                   <p className="mt-1 text-sm text-primary">{money(i.price)}</p>

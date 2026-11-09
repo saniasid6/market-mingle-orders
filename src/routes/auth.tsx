@@ -8,7 +8,14 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/restaurant";
-import { emailSchema, friendlyAuthError, newPasswordSchema } from "@/lib/auth-schema";
+import {
+  emailSchema,
+  friendlyAuthError,
+  isLeakedPassword,
+  LEAKED_PASSWORD_MESSAGE,
+  newPasswordSchema,
+  PASSWORD_MIN,
+} from "@/lib/auth-schema";
 
 type Mode = "signin" | "signup" | "forgot";
 
@@ -30,17 +37,35 @@ function Auth() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
 
   function switchMode(m: Mode) {
     setMode(m);
     setError(null);
     setNotice(null);
+    setUnconfirmed(null);
+  }
+
+  async function resendConfirmation() {
+    if (!unconfirmed) return;
+    setBusy(true);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: unconfirmed,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    setBusy(false);
+    if (error) return setError(friendlyAuthError(error.message));
+    setError(null);
+    setNotice(`A new confirmation link is on its way to ${unconfirmed}.`);
+    setUnconfirmed(null);
   }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setUnconfirmed(null);
     const fd = new FormData(e.currentTarget);
     const emailRes = emailSchema.safeParse(String(fd.get("email") ?? ""));
     if (!emailRes.success) return setError(emailRes.error.issues[0]?.message ?? "Please check your details.");
@@ -52,6 +77,10 @@ function Auth() {
       if (!p.success) return setError(p.error.issues[0]?.message ?? "Please check your details.");
       if (password !== String(fd.get("confirm") ?? ""))
         return setError("Passwords do not match.");
+      setBusy(true);
+      const leaked = await isLeakedPassword(password);
+      setBusy(false);
+      if (leaked) return setError(LEAKED_PASSWORD_MESSAGE);
     } else if (mode === "signin" && !password) {
       return setError("Please enter your password.");
     }
@@ -94,7 +123,9 @@ function Auth() {
         setNotice(`If an account exists for ${email}, a password reset link is on its way.`);
       }
     } catch (err) {
-      setError(friendlyAuthError(err instanceof Error ? err.message : ""));
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.toLowerCase().includes("email not confirmed")) setUnconfirmed(email);
+      setError(friendlyAuthError(msg));
     } finally {
       setBusy(false);
     }
@@ -139,6 +170,16 @@ function Auth() {
         {error && (
           <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
             {error}
+            {unconfirmed && (
+              <button
+                type="button"
+                onClick={resendConfirmation}
+                disabled={busy}
+                className="mt-2 block font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Resend confirmation email
+              </button>
+            )}
           </p>
         )}
         {notice && (
@@ -172,8 +213,8 @@ function Auth() {
             />
             {mode === "signup" && (
               <p className="mt-2 text-xs text-muted-foreground">
-                At least 8 characters with a letter and a number. Common or previously leaked
-                passwords (like "Password123") are rejected for your safety.
+                At least {PASSWORD_MIN} characters. Any letters, numbers, spaces or symbols are
+                fine. Passwords found in known data leaks (like "Password123") are not allowed.
               </p>
             )}
           </div>
