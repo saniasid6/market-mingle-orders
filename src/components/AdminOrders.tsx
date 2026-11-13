@@ -13,15 +13,24 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { money } from "@/lib/restaurant";
+import type { Tables } from "@/integrations/supabase/types";
+type FoodOrder = Tables<"food_orders"> & { food_order_items: Tables<"food_order_items">[] };
 export const ordersOptions = {
   queryKey: ["admin", "food_orders"],
   queryFn: async () => {
-    const { data, error } = await supabase
-      .from("food_orders")
-      .select("*, food_order_items(*)")
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-    return data ?? [];
+    const orders: FoodOrder[] = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase
+        .from("food_orders")
+        .select("*, food_order_items(*)")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      orders.push(...(data ?? []));
+      if (!data || data.length < pageSize) return orders;
+    }
   },
   refetchInterval: 20000,
 };
@@ -30,16 +39,22 @@ export function AdminOrders({ kitchen = false }: { kitchen?: boolean }) {
   const { data = [], isLoading, error } = useQuery(ordersOptions);
   const [search, setSearch] = useState("");
   const update = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase
+    mutationFn: async ({ id, status, payment_status }: { id: string; status?: string; payment_status?: string }) => {
+      const { data, error } = await supabase
         .from("food_orders")
-        .update({ status, updated_at: new Date().toISOString() })
-        .eq("id", id);
+        .update({ ...(status === undefined ? {} : { status }), ...(payment_status === undefined ? {} : { payment_status }), updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .select("*")
+        .single();
       if (error) throw error;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      qc.setQueryData<FoodOrder[]>(ordersOptions.queryKey, (orders) =>
+        orders?.map((order) => order.id === saved.id ? { ...order, ...saved } : order),
+      );
       qc.invalidateQueries({ queryKey: ["admin", "food_orders"] });
-      toast.success("Order status updated");
+      toast.success("Order updated");
     },
     onError: () => toast.error("Unable to update order"),
   });
@@ -108,8 +123,24 @@ export function AdminOrders({ kitchen = false }: { kitchen?: boolean }) {
             >
               <span className="text-sm">
                 {money(o.total)}
-                <span className="ml-2 text-xs text-muted-foreground">{o.payment_status}</span>
               </span>
+              {!kitchen && (
+                <Select
+                  value={o.payment_status.trim().toLowerCase()}
+                  disabled={update.isPending}
+                  onValueChange={(payment_status) => update.mutate({ id: o.id, payment_status })}
+                >
+                  <SelectTrigger aria-label={`Payment for order ${o.order_number}`} className="w-36">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {["paid", "unpaid", "pending", "refunded", "failed"].map((status) => (
+                      <SelectItem key={status} value={status} className="capitalize">{status}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              {kitchen && <span className="text-xs text-muted-foreground">{o.payment_status}</span>}
               <Select
                 value={o.status}
                 disabled={update.isPending}

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { ordersOptions } from "@/components/AdminOrders";
 import { money, pageHead } from "@/lib/restaurant";
+import { salesReport, restaurantTimeZone } from "@/lib/sales";
 export const Route = createFileRoute("/_authenticated/admin/")({
   head: () =>
     pageHead("Dashboard", "RestaurantOS daily sales, orders, reservations and service overview."),
@@ -20,9 +21,8 @@ function Dashboard() {
       return data ?? [];
     },
   });
-  const today = orders.filter(
-    (o) => new Date(o.created_at).toDateString() === new Date().toDateString(),
-  );
+  const dailySales = salesReport(orders, 1);
+  const today = dailySales.orders;
   const pending = orders.filter((o) => ["new", "preparing"].includes(o.status));
   const future = reservations.filter(
     (r) =>
@@ -41,6 +41,7 @@ function Dashboard() {
               month: "long",
               day: "numeric",
               year: "numeric",
+              timeZone: restaurantTimeZone,
             })}
           </p>
         </div>
@@ -56,9 +57,7 @@ function Dashboard() {
         {[
           {
             label: "Today’s paid revenue",
-            value: money(
-              today.filter((o) => o.payment_status === "paid").reduce((n, o) => n + o.total, 0),
-            ),
+            value: money(dailySales.revenue),
             icon: Wallet,
           },
           { label: "Today’s orders", value: today.length, icon: Receipt },

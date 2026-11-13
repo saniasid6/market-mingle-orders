@@ -15,3 +15,4 @@
 - Guest cart lives in browser localStorage; customer accounts are optional and never grant administrator privileges.
 - Public menu reads use a publishable server function for SSR; admin CRUD uses the authenticated browser client with role-enforced RLS.
 - Shared semantic theme tokens style both customer pages and the protected admin shell; management sections use typed configuration to share validated forms.
+- Dashboard and reports share sales calculations using created_at in Asia/Karachi, normalized paid statuses, numeric totals and cancelled-order exclusion; payment edits refresh the shared paginated orders cache to keep every sales surface consistent.

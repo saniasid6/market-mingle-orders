@@ -4,30 +4,16 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ordersOptions } from "@/components/AdminOrders";
 import { money } from "@/lib/restaurant";
+import { salesReport } from "@/lib/sales";
 export function AdminReports() {
   const { data = [], isLoading, error } = useQuery(ordersOptions);
   const [days, setDays] = useState(7);
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - days + 1);
-  const orders = data.filter((o) => new Date(o.created_at) >= start);
-  const paid = orders.filter((o) => o.payment_status === "paid");
-  const revenue = paid.reduce((n, o) => n + o.total, 0);
-  const daily = Array.from({ length: days }, (_, i) => {
-    const d = new Date(start);
-    d.setDate(d.getDate() + i);
-    const rows = orders.filter((o) => new Date(o.created_at).toDateString() === d.toDateString());
-    return {
-      date: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-      orders: rows.length,
-      revenue: rows.filter((o) => o.payment_status === "paid").reduce((n, o) => n + o.total, 0),
-    };
-  });
+  const { orders, paid, revenue, daily } = salesReport(data, days);
   const max = Math.max(1, ...daily.map((d) => d.revenue));
   function download() {
     const csv = [
       "Date,Orders,Paid revenue (Rs)",
-      ...daily.map((d) => `"${d.date}",${d.orders},${d.revenue}`),
+      ...daily.map((d) => `"${d.key}",${d.orders},${d.revenue}`),
     ].join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const a = document.createElement("a");
@@ -49,9 +35,9 @@ export function AdminReports() {
         </Button>
       </div>
       <div className="mb-8 flex gap-2">
-        {[7, 30].map((n) => (
+        {[1, 7, 30].map((n) => (
           <Button variant={n === days ? "secondary" : "outline"} key={n} onClick={() => setDays(n)}>
-            Last {n} days
+            {n === 1 ? "Today" : `Last ${n} days`}
           </Button>
         ))}
       </div>
@@ -77,7 +63,7 @@ export function AdminReports() {
           <div className="space-y-3">
             {daily.map((d) => (
               <div
-                key={d.date}
+                key={d.key}
                 className="grid grid-cols-[55px_1fr_100px] items-center gap-3 text-xs"
               >
                 <span className="text-muted-foreground">{d.date}</span>

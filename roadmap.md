@@ -1,4 +1,5 @@
 # RestaurantOS redesign
+- [x] Fix paid revenue across dashboard/reports, payment updates and restaurant-date periods; verified actual Rs 53,560, paid/unpaid persistence and cancelled exclusion; restored tested orders.
 - [x] Royal luxury redesign: burgundy, midnight black, gold and champagne; crown branding across customer and admin screens.
 - [x] Guest cart, validated checkout, real orders, reservations and tracking.
 - [x] Optional customer accounts and restaurant information (real address/contact/hours not supplied).
