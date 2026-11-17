@@ -54,7 +54,7 @@ export function AdminOrders({ kitchen = false }: { kitchen?: boolean }) {
         orders?.map((order) => order.id === saved.id ? { ...order, ...saved } : order),
       );
       qc.invalidateQueries({ queryKey: ["admin", "food_orders"] });
-      toast.success("Order updated");
+      toast.success(saved.payment_status === "paid" ? "Order saved · marked paid" : "Order saved");
     },
     onError: () => toast.error("Unable to update order"),
   });
@@ -125,6 +125,8 @@ export function AdminOrders({ kitchen = false }: { kitchen?: boolean }) {
                 {money(o.total)}
               </span>
               {!kitchen && (
+                <label className="flex flex-col gap-1 text-[0.65rem] uppercase tracking-widest text-muted-foreground">
+                Payment
                 <Select
                   value={o.payment_status.trim().toLowerCase()}
                   disabled={update.isPending}
@@ -134,13 +136,16 @@ export function AdminOrders({ kitchen = false }: { kitchen?: boolean }) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {["paid", "unpaid", "pending", "refunded", "failed"].map((status) => (
+                    {Array.from(new Set(["paid", "unpaid", o.payment_status.trim().toLowerCase()])).map((status) => (
                       <SelectItem key={status} value={status} className="capitalize">{status}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                </label>
               )}
               {kitchen && <span className="text-xs text-muted-foreground">{o.payment_status}</span>}
+              <label className="flex flex-col gap-1 text-[0.65rem] uppercase tracking-widest text-muted-foreground">
+              Order status
               <Select
                 value={o.status}
                 disabled={update.isPending}
@@ -157,6 +162,7 @@ export function AdminOrders({ kitchen = false }: { kitchen?: boolean }) {
                   ))}
                 </SelectContent>
               </Select>
+              </label>
             </div>
           </article>
         ))}
